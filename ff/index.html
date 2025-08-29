@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic‑Tac‑Toe</title>
+  <style>
+    /* Mobile adjustments */
+    @media (max-width: 400px) {
+        body {
+            padding: 8px;
+        }
+        .btn{
+            padding: 10px;
+        }
+        .wrap {
+            grid-template-columns: 1fr; /* single column */
+            gap: 10px;
+        }
+
+        .header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .title {
+            font-size: 20px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+        }
+
+        .board {
+            gap: 5px;
+            padding: 10px;
+            max-width: 100%;
+        }
+
+        .cell {
+            min-height: 70px; /* smaller touch size */
+            border-radius: 10px;
+        }
+
+        .mark {
+            font-size: clamp(20px, 10vw, 50px);
+        }
+
+        .controls,
+        .score {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .controls button.btn {
+            width: 100%;
+            text-align: center;
+        }
+
+        .score .card {
+            flex: 1;
+            min-width: unset;
+            width: 100%;
+        }
+
+        .ribbon {
+            inset: auto 12px 12px auto;
+            font-size: 11px;
+            padding: 6px 10px;
+        }
+            }
+
+    :root{
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,0.06);
+      --accent: #7c5cff;
+      --accent-2: #14e0b8;
+      --text: #e8ecf3;
+      --muted: #9aa4b2;
+      --x: #ffd166;
+      --o: #5eead4;
+      --win: #22c55e;
+      --danger: #ef4444;
+      --shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+      --radius: 22px;
+    }
+    *{ box-sizing: border-box }
+    html,body{
+      height:100%;
+      background: radial-gradient(1200px 800px at 10% 10%, rgba(124,92,255,.12), transparent 60%),
+                  radial-gradient(1000px 800px at 90% 20%, rgba(20,224,184,.10), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      font: 16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial;
+      -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+      padding: 28px;
+    }
+    .wrap{ max-width: 1100px; margin: 24px auto; padding: 12px; display: grid; gap: 22px; grid-template-columns: 1fr; }
+    .header{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap }
+    .title{ font-size: clamp(22px, 2.6vw, 34px); font-weight: 800; letter-spacing:.5px; }
+    .subtitle{ color: var(--muted); font-weight: 500; }
+
+    .select-box { display:flex; gap:10px; align-items:center; }
+    .mode-btn{ all: unset; cursor:pointer; padding: 8px 12px; border-radius: 12px; font-weight:800; background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); box-shadow: var(--shadow); }
+    .mode-btn.active{ background: linear-gradient(90deg,var(--accent),var(--accent-2)); color:#071023; border-color: rgba(255,255,255,.12); }
+    .mode-btn:hover{ transform: translateY(-2px) }
+
+    select.styled { padding: 8px 12px; border-radius: 12px; font-weight: 800; background: rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); color:var(--text); }
+
+    .panel{ background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.08); box-shadow: var(--shadow); border-radius: var(--radius); backdrop-filter: blur(6px); }
+
+    .board{ display:grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 22px; aspect-ratio: 1/1; max-width: 520px; margin: 0 auto; width: 100%; }
+
+    .cell{ position: relative; background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01)); border: 1px solid rgba(255,255,255,.06); border-radius: 18px; display:grid; place-items:center; font-weight: 900; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.35); transition: transform .12s ease, border-color .2s ease; user-select: none; min-height: 90px; }
+    .cell:hover{ transform: translateY(-3px); border-color: rgba(255,255,255,.16) }
+    .cell.disabled{ cursor:not-allowed; opacity:.86 }
+
+    .mark{ font-size: clamp(36px, 9vw, 82px); line-height: 1; text-shadow: 0 6px 18px rgba(0,0,0,.35); transform: translateY(2px) scale(0.96); animation: pop .18s ease-out forwards; }
+    .mark.x{ color: var(--x); }
+    .mark.o{ color: var(--o); }
+    @keyframes pop{ to{ transform: translateY(0) scale(1) } }
+
+    .statusbar{ display:grid; grid-template-columns: 1fr auto; align-items:center; gap:12px; padding: 16px 18px; }
+    .status{ font-weight: 700 }
+    .badge{ display:inline-grid; place-items:center; padding: 6px 10px; border-radius: 999px; font-weight: 800; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); }
+
+    .controls{ display:flex; flex-wrap: wrap; gap: 10px; align-items:center; padding: 14px 18px 18px; }
+    button.btn{ all: unset; cursor: pointer; padding: 10px 14px; border-radius: 14px; font-weight: 800; background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.12); box-shadow: var(--shadow); transition: transform .12s ease, background .2s ease; }
+    button.btn:hover{ transform: translateY(-2px); border-color: rgba(255,255,255,.22) }
+
+    .score{ display:flex; gap: 10px; align-items:center; padding: 12px 18px 18px; flex-wrap:wrap; }
+    .score .card{ display:grid; gap:6px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.06); background: rgba(255,255,255,.02); min-width: 130px; text-align:center; box-shadow: var(--shadow); }
+    .score .label{ color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing:.3px }
+    .score .value{ font-size: 24px; font-weight: 900 }
+
+    .cell.win{ outline: 3px solid var(--win); box-shadow: 0 0 0 6px rgba(34,197,94,.08), 0 12px 30px rgba(0,0,0,.45) }
+
+    .toast{ position: fixed; inset: auto 0 24px 0; margin: auto; width: fit-content; padding: 12px 16px; border-radius: 12px; background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); box-shadow: var(--shadow); font-weight:800; display:none }
+    .toast.show{ display:block; animation: fade .8s ease both }
+    @keyframes fade{ from{ opacity:0; transform: translateY(12px) } to{ opacity:1; transform: translateY(0) } }
+
+    .ribbon{ position: fixed; inset: 14px 14px auto auto; padding: 8px 12px; border-radius: 999px; font-size: 12px; font-weight:900; background: radial-gradient(120% 120% at 20% 20%, var(--accent), var(--accent-2)); color: #071023; box-shadow: 0 10px 30px rgba(124,92,255,.35); border: none; }
+
+    @media (min-width: 960px){ .wrap{ grid-template-columns: 1fr 1fr; align-items: start; } .aside{ height: 100%; display:grid; align-content: start; gap: 16px } }
+  </style>
+</head>
+<body>
+  <button class="ribbon" title="Toggle first player" id="toggleFirst">First: X</button>
+  <div class="wrap">
+    <header class="header">
+      <div>
+        <div class="title">Tic‑Tac‑Toe</div>
+        <div class="subtitle">Play locally or against a bot — 3 difficulty levels</div>
+      </div>
+      <div class="select-box">
+        <button id="multiMode" class="mode-btn active">Multiplayer</button>
+        <button id="botMode" class="mode-btn">Play vs Bot</button>
+
+      </div>
+      <div>
+          <select id="difficultySelect" class="styled" style="display:none;">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard (unbeatable)</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="panel" aria-label="Game board">
+      <div class="statusbar">
+        <div class="status" id="status">X to move</div>
+        <div class="badge" id="roundBadge">Round 1</div>
+      </div>
+      <section class="board" id="board" role="grid" aria-label="3 by 3 grid"></section>
+      <div class="controls">
+        <button class="btn" id="newRound">New round</button>
+        <button class="btn" id="resetAll">Reset all</button>
+        <button class="btn" id="undoMove">Undo</button>
+      </div>
+    </main>
+
+    <aside class="aside">
+      <section class="panel score" aria-label="Scoreboard">
+        <div class="card"><div class="label">X Wins</div><div class="value" id="xWins">0</div></div>
+        <div class="card"><div class="label">O Wins</div><div class="value" id="oWins">0</div></div>
+        <div class="card"><div class="label">Draws</div><div class="value" id="draws">0</div></div>
+      </section>
+
+      <section class="panel" style="padding:16px 18px">
+        <h3 style="margin: 0 0 8px; font-size: 16px">How to play</h3>
+        <p style="margin:0; color: var(--muted)">Choose <strong>Multiplayer</strong> to play locally with a friend, or <strong>Play vs Bot</strong> to face the AI. Hard difficulty uses an unbeatable minimax AI. Use <strong>New round</strong> to start, <strong>Undo</strong> to revert the last move, and <strong>Reset all</strong> to clear scores.</p>
+      </section>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const roundBadge = document.getElementById('roundBadge');
+    const toast = document.getElementById('toast');
+
+    const xWinsEl = document.getElementById('xWins');
+    const oWinsEl = document.getElementById('oWins');
+    const drawsEl = document.getElementById('draws');
+
+    const newRoundBtn = document.getElementById('newRound');
+    const resetAllBtn = document.getElementById('resetAll');
+    const undoBtn = document.getElementById('undoMove');
+    const toggleFirstBtn = document.getElementById('toggleFirst');
+
+    const multiModeBtn = document.getElementById('multiMode');
+    const botModeBtn = document.getElementById('botMode');
+    const difficultySelect = document.getElementById('difficultySelect');
+
+    const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    let cells = [];
+    let state = Array(9).fill(null);
+    let history = [];
+    let firstPlayer = 'X';
+    let current = firstPlayer;
+    let round = 1;
+    let lock = false;
+    let scores = { X: 0, O: 0, D: 0 };
+    let mode = 'multi';
+    let difficulty = 'easy';
+
+    function drawBoard(){
+      boardEl.innerHTML = '';
+      cells = [];
+      for(let i=0;i<9;i++){
+        const btn = document.createElement('button');
+        btn.className = 'cell';
+        btn.setAttribute('role','gridcell');
+        btn.setAttribute('aria-label', 'Cell '+(i+1));
+        btn.dataset.index = i;
+        btn.addEventListener('click', onCellClick);
+        boardEl.appendChild(btn);
+        cells.push(btn);
+      }
+      render();
+    }
+
+    function onCellClick(e){
+      if(lock) return;
+      const i = Number(e.currentTarget.dataset.index);
+      if(state[i]) return; // occupied
+      makeMove(i, current);
+      if(mode==='bot' && !lock && current==='O'){
+        // give a small delay for bot
+        setTimeout(botMove, 420);
+      }
+    }
+
+    function makeMove(i, player){
+      if(state[i] || lock) return;
+      state[i] = player;
+      history.push({ index: i, player });
+      render();
+      const win = getWinner();
+      if(win){
+        lock = true;
+        win.line.forEach(idx => cells[idx].classList.add('win'));
+        scores[win.player]++;
+        showToast(win.player + ' wins!');
+        statusEl.textContent = win.player + ' wins!';
+        updateScores();
+      }else if(state.every(Boolean)){
+        scores.D++;
+        showToast('Draw');
+        statusEl.textContent = 'Draw';
+        updateScores();
+      }else{
+        current = current === 'X' ? 'O' : 'X';
+        statusEl.textContent = current + ' to move';
+      }
+    }
+
+    function getWinner(){
+      for(const [a,b,c] of LINES){
+        if(state[a] && state[a] === state[b] && state[a] === state[c]){
+          return { player: state[a], line: [a,b,c] };
+        }
+      }
+      return null;
+    }
+
+    function render(){
+      for(let i=0;i<9;i++){
+        const cell = cells[i];
+        const val = state[i];
+        cell.innerHTML = '';
+        cell.classList.remove('disabled');
+        if(val){
+          const span = document.createElement('span');
+          span.className = 'mark ' + (val.toLowerCase());
+          span.textContent = val;
+          cell.appendChild(span);
+          cell.classList.add('disabled');
+        }
+      }
+    }
+
+    function updateScores(){
+      xWinsEl.textContent = scores.X;
+      oWinsEl.textContent = scores.O;
+      drawsEl.textContent = scores.D;
+    }
+
+    function newRound(){
+      state = Array(9).fill(null);
+      history = [];
+      lock = false;
+      current = firstPlayer;
+      round++;
+      roundBadge.textContent = 'Round ' + round;
+      statusEl.textContent = current + ' to move';
+      cells.forEach(c=>c.classList.remove('win'));
+      render();
+      if(mode==='bot' && current==='O') setTimeout(botMove, 420);
+    }
+
+    function resetAll(){
+      scores = { X: 0, O: 0, D: 0 };
+      round = 0; // will become 1 in newRound()
+      updateScores();
+      showToast('Scores reset');
+      newRound();
+    }
+
+    function undo(){
+      if(lock) return;
+      const last = history.pop();
+      if(!last) return;
+      state[last.index] = null;
+      current = last.player; // restore turn
+      statusEl.textContent = current + ' to move';
+      render();
+    }
+
+    function toggleFirst(){
+      firstPlayer = firstPlayer === 'X' ? 'O' : 'X';
+      toggleFirstBtn.textContent = 'First: ' + firstPlayer;
+      showToast('First player: ' + firstPlayer);
+      // restart
+      newRound();
+    }
+
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.remove('show');
+      void toast.offsetWidth;
+      toast.classList.add('show');
+      setTimeout(()=> toast.classList.remove('show'), 1400);
+    }
+
+    // -- BOT logic --
+    function botMove(){
+      const empty = state.map((v,i)=> v?null:i).filter(v=>v!==null);
+      if(!empty.length) return;
+      let choice;
+      if(difficulty==='easy'){
+        choice = empty[Math.floor(Math.random()*empty.length)];
+      } else if(difficulty==='medium'){
+        // try win, then block, else random (weighted)
+        choice = findWinningMove('O') || findWinningMove('X');
+        if(choice === undefined){
+          // 60% random, 40% take center/corner heuristics
+          if(Math.random() < 0.6) choice = empty[Math.floor(Math.random()*empty.length)];
+          else choice = heuristicMove(empty);
+        }
+      } else { // hard -> minimax (unbeatable)
+        choice = minimax(state, 'O').index;
+      }
+      makeMove(choice, current);
+    }
+
+    function findWinningMove(player){
+      for(const [a,b,c] of LINES){
+        const vals = [state[a], state[b], state[c]];
+        if(vals.filter(v=>v===player).length===2 && vals.includes(null)){
+          const idx = [a,b,c][vals.indexOf(null)];
+          return idx;
+        }
+      }
+      return undefined;
+    }
+
+    function heuristicMove(empty){
+      // prefer center, then corners, then sides
+      const center = 4;
+      const corners = [0,2,6,8];
+      const sides = [1,3,5,7];
+      if(empty.includes(center)) return center;
+      const availCorners = corners.filter(c=> empty.includes(c));
+      if(availCorners.length) return availCorners[Math.floor(Math.random()*availCorners.length)];
+      return sides.filter(s=> empty.includes(s))[0] || empty[0];
+    }
+
+    // Minimax implementation
+    function minimax(newState, player){
+      // available spots
+      const avail = newState.map((v,i)=> v?null:i).filter(v=>v!==null);
+      const winner = getStaticWinner(newState);
+      if(winner === 'X') return { score: -10 };
+      if(winner === 'O') return { score: 10 };
+      if(avail.length === 0) return { score: 0 };
+
+      const moves = [];
+      for(let i=0;i<avail.length;i++){
+        const move = {};
+        move.index = avail[i];
+        // make move
+        newState[move.index] = player;
+        if(player === 'O'){
+          const result = minimax(newState, 'X');
+          move.score = result.score;
+        } else {
+          const result = minimax(newState, 'O');
+          move.score = result.score;
+        }
+        // undo
+        newState[move.index] = null;
+        moves.push(move);
+      }
+
+      let bestMove;
+      if(player === 'O'){
+        // maximize
+        let bestScore = -Infinity;
+        for(const m of moves){ if(m.score > bestScore){ bestScore = m.score; bestMove = m; } }
+      } else {
+        // minimize
+        let bestScore = Infinity;
+        for(const m of moves){ if(m.score < bestScore){ bestScore = m.score; bestMove = m; } }
+      }
+      return bestMove;
+    }
+
+    function getStaticWinner(boardState){
+      for(const [a,b,c] of LINES){
+        if(boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) return boardState[a];
+      }
+      return null;
+    }
+
+    // Init
+    drawBoard();
+    updateScores();
+
+    // Events
+    newRoundBtn.addEventListener('click', newRound);
+    resetAllBtn.addEventListener('click', resetAll);
+    undoBtn.addEventListener('click', undo);
+    toggleFirstBtn.addEventListener('click', toggleFirst);
+
+    multiModeBtn.addEventListener('click', ()=>{
+      mode = 'multi';
+      difficultySelect.style.display = 'none';
+      multiModeBtn.classList.add('active');
+      botModeBtn.classList.remove('active');
+      newRound();
+    });
+
+    botModeBtn.addEventListener('click', ()=>{
+      mode = 'bot';
+      difficultySelect.style.display = 'inline-block';
+      botModeBtn.classList.add('active');
+      multiModeBtn.classList.remove('active');
+      difficulty = difficultySelect.value;
+      newRound();
+    });
+
+    difficultySelect.addEventListener('change', ()=>{ difficulty = difficultySelect.value; showToast('Difficulty: ' + difficulty); if(mode==='bot') newRound(); });
+
+    // ensure bot plays if bot starts
+    if(mode==='bot' && firstPlayer==='O') setTimeout(botMove,420);
+  </script>
+</body>
+</html>
